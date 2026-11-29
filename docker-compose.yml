@@ -1,0 +1,43 @@
+# Local development stack: docker compose up --build
+# App: http://localhost:3000   API: http://localhost:8080   CV: http://localhost:8000
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: treeprune
+      POSTGRES_USER: treeprune
+      POSTGRES_PASSWORD: treeprune
+    ports: ["5432:5432"]
+    volumes: [dbdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U treeprune -d treeprune"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  cv:
+    build: ./cv-service
+    ports: ["8000:8000"]
+
+  backend:
+    build: ./backend
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/treeprune
+      DB_USER: treeprune
+      DB_PASSWORD: treeprune
+      STORAGE_ROOT: /data/images
+      CV_SERVICE_URL: http://cv:8000
+    ports: ["8080:8080"]
+    volumes: [images:/data/images]
+    depends_on:
+      db: { condition: service_healthy }
+      cv: { condition: service_started }
+
+  web:
+    build: ./frontend
+    ports: ["3000:80"]
+    depends_on: [backend]
+
+volumes:
+  dbdata:
+  images:

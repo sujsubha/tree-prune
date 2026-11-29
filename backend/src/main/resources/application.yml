@@ -1,0 +1,38 @@
+spring:
+  application:
+    name: treeprune-backend
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/treeprune}
+    username: ${DB_USER:treeprune}
+    password: ${DB_PASSWORD:treeprune}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+  servlet:
+    multipart:
+      max-file-size: 25MB
+      max-request-size: 200MB
+  jackson:
+    default-property-inclusion: non_null
+    serialization:
+      write-dates-as-timestamps: false
+
+server:
+  port: ${PORT:8080}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+treeprune:
+  storage:
+    root: ${STORAGE_ROOT:./data/images}
+  cv:
+    base-url: ${CV_SERVICE_URL:http://localhost:8000}
+  # Time zone used for seasonal guidance (Texas oak-wilt season).
+  guidance-zone: ${GUIDANCE_ZONE:America/Chicago}

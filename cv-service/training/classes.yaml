@@ -1,0 +1,15 @@
+# Draft annotation classes for the Live Oak prototype dataset (Milestone 3).
+# Pending review by a certified arborist before any labelling starts.
+# Detection targets visual CONDITIONS, not pruning decisions.
+version: 0
+species: LIVE_OAK
+names:
+  0: branch_segment        # any visible branch section (segmentation polygon preferred)
+  1: deadwood_candidate    # leafless / bark-sloughing / dead-tip appearance
+  2: crossing_contact      # region where two branches cross or touch
+  3: low_limb              # limb extending into a clearance zone (needs context, see notes)
+  4: stub                  # post-pruning: visible stub (Milestone 4)
+  5: fresh_cut             # post-pruning: fresh cut face (Milestone 4)
+notes:
+  - "low_limb is weakly defined from images alone; the app records the clearance zone separately."
+  - "Every exported label keeps image_id, annotator, source (manual/ai-corrected) and app version."
