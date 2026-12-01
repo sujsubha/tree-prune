@@ -1,7 +1,13 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link as RouterLink, useNavigate } from 'react-router-dom'
+import {
+  Alert, Box, Button, Card, CardContent, Link, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography,
+} from '@mui/material'
 import { api, type Condition, type TreeSummary } from '../api'
+import { SelectField } from '../components/Fields'
 import { useSettings } from '../settings'
+
+export const CONDITIONS: Record<Condition, string> = { UNKNOWN: 'Not sure', GOOD: 'Good', FAIR: 'Fair', POOR: 'Poor' }
 
 export default function TreeList() {
   const { mode, userName } = useSettings()
@@ -24,44 +30,47 @@ export default function TreeList() {
   }
 
   return (
-    <div className="page">
-      <h1>Trees</h1>
-      <p className="muted">
+    <Box sx={{ maxWidth: 1000, mx: 'auto' }}>
+      <Typography variant="h1" gutterBottom>Trees</Typography>
+      <Typography color="text.secondary" sx={{ mb: 2 }}>
         {mode === 'basic'
           ? 'Add a tree, take a few photos from different sides, then mark the branches you are concerned about.'
           : 'Tree records for assessment, pruning plans and inspection. First release supports Live Oak only.'}
-      </p>
+      </Typography>
 
-      <form className="card row-form" onSubmit={create}>
-        <h2>New tree</h2>
-        <label>Tree ID / tag<input required value={tag} onChange={(e) => setTag(e.target.value)} placeholder={mode === 'basic' ? 'e.g. Front yard oak' : 'e.g. LO-0142'} /></label>
-        <label>Location<input value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Address or description" /></label>
-        <label>Overall condition
-          <select value={condition} onChange={(e) => setCondition(e.target.value as Condition)}>
-            <option value="UNKNOWN">Not sure</option><option value="GOOD">Good</option><option value="FAIR">Fair</option><option value="POOR">Poor</option>
-          </select>
-        </label>
-        <label>Species<input value="Live Oak" disabled /></label>
-        <button className="primary" type="submit">Create tree</button>
-      </form>
+      <Card sx={{ mb: 2 }}>
+        <CardContent component="form" onSubmit={create}>
+          <Typography variant="h2" gutterBottom>New tree</Typography>
+          <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: '1.2fr 1.6fr 1fr 1fr auto' }, alignItems: 'center' }}>
+            <TextField label="Tree ID / tag" required value={tag} onChange={(e) => setTag(e.target.value)}
+              placeholder={mode === 'basic' ? 'e.g. Front yard oak' : 'e.g. LO-0142'} />
+            <TextField label="Location" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Address or description" />
+            <SelectField label="Overall condition" value={condition} onChange={(e) => setCondition(e.target.value as Condition)} options={CONDITIONS} />
+            <TextField label="Species" value="Live Oak" disabled />
+            <Button type="submit" variant="contained">Create tree</Button>
+          </Box>
+        </CardContent>
+      </Card>
 
-      {error && <p className="error">{error}</p>}
-      {trees === null ? <p>Loading…</p> : trees.length === 0 ? <p className="muted">No trees yet.</p> : (
-        <table className="table">
-          <thead><tr><th>Tree</th><th>Location</th><th>Condition</th><th>Photos (before / after)</th><th>Updated</th></tr></thead>
-          <tbody>
-            {trees.map(({ tree, beforePhotoCount, afterPhotoCount }) => (
-              <tr key={tree.id}>
-                <td><Link to={`/trees/${tree.id}`}>{tree.tag}</Link></td>
-                <td>{tree.locationText}</td>
-                <td>{tree.condition.toLowerCase()}</td>
-                <td>{beforePhotoCount} / {afterPhotoCount}</td>
-                <td>{new Date(tree.updatedAt).toLocaleString()}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+      {trees === null ? <Typography>Loading…</Typography> : trees.length === 0 ? <Typography color="text.secondary">No trees yet.</Typography> : (
+        <Card>
+          <Table size="small">
+            <TableHead><TableRow><TableCell>Tree</TableCell><TableCell>Location</TableCell><TableCell>Condition</TableCell><TableCell>Photos (before / after)</TableCell><TableCell>Updated</TableCell></TableRow></TableHead>
+            <TableBody>
+              {trees.map(({ tree, beforePhotoCount, afterPhotoCount }) => (
+                <TableRow key={tree.id} hover>
+                  <TableCell><Link component={RouterLink} to={`/trees/${tree.id}`} fontWeight={600}>{tree.tag}</Link></TableCell>
+                  <TableCell>{tree.locationText}</TableCell>
+                  <TableCell>{CONDITIONS[tree.condition]}</TableCell>
+                  <TableCell>{beforePhotoCount} / {afterPhotoCount}</TableCell>
+                  <TableCell>{new Date(tree.updatedAt).toLocaleString()}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </Card>
       )}
-    </div>
+    </Box>
   )
 }

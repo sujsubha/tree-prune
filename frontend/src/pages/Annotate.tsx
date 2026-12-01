@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link as RouterLink, useParams } from 'react-router-dom'
+import {
+  Alert, Box, Button, Card, CardContent, Checkbox, Chip, Divider, FormControlLabel, FormGroup, Link, Stack, TextField,
+  ToggleButton, ToggleButtonGroup, Typography,
+} from '@mui/material'
+import { SelectField } from '../components/Fields'
 import {
   api, cutToInput, type Branch, type Category, type Cut, type CutInput, type PlanView, type Point,
   type ReviewStatus, type SafetyFlag, type Tree, type TreeImage,
@@ -108,56 +113,60 @@ export default function Annotate() {
     } catch (e) { fail(e) }
   }
 
-  if (error && !pv) return <div className="page"><p className="error">{error}</p></div>
-  if (!tree || !pv) return <div className="page">Loading…</div>
-  if (!images.length) return <div className="page"><p>No “before pruning” photos yet. <Link to={`/trees/${treeId}`}>Upload photos first.</Link></p></div>
+  if (error && !pv) return <Alert severity="error">{error}</Alert>
+  if (!tree || !pv) return <Typography>Loading…</Typography>
+  if (!images.length) return <Alert severity="info">No “before pruning” photos yet. <Link component={RouterLink} to={`/trees/${treeId}`}>Upload photos first.</Link></Alert>
 
   const cursor = !editable ? 'default' : tool === 'select' ? 'default' : 'crosshair'
 
   return (
-    <div className="page wide">
-      <p><Link to={`/trees/${treeId}`}>← {tree.tag}</Link></p>
-      <div className="title-row">
-        <h1>{mode === 'basic' ? 'Mark branches of concern' : 'Annotate & plan cuts'}</h1>
-        <div className="actions">
-          <span className={`pill status-${pv.plan.status.toLowerCase()}`}>Plan v{pv.plan.version} · {pv.plan.status}</span>
-          <span className="small muted">{pv.summary.totalCuts} cuts · {pv.summary.approved} approved · {pv.summary.proposed} awaiting review</span>
-          <Link className="button" to={`/trees/${treeId}/plan`}>Review whole plan →</Link>
-        </div>
-      </div>
+    <Box>
+      <Link component={RouterLink} to={`/trees/${treeId}`}>← {tree.tag}</Link>
+      <Stack direction="row" justifyContent="space-between" alignItems="center" flexWrap="wrap" gap={1} sx={{ my: 1 }}>
+        <Typography variant="h1">{mode === 'basic' ? 'Mark branches of concern' : 'Annotate & plan cuts'}</Typography>
+        <Stack direction="row" alignItems="center" gap={1} flexWrap="wrap">
+          <Chip size="small" color={pv.plan.status === 'APPROVED' ? 'success' : pv.plan.status === 'DRAFT' ? 'warning' : 'default'}
+            label={`Plan v${pv.plan.version} · ${pv.plan.status}`} />
+          <Typography variant="body2" color="text.secondary">{pv.summary.totalCuts} cuts · {pv.summary.approved} approved · {pv.summary.proposed} awaiting review</Typography>
+          <Button variant="outlined" component={RouterLink} to={`/trees/${treeId}/plan`}>Review whole plan →</Button>
+        </Stack>
+      </Stack>
       {mode === 'basic' && <HomeownerSafetyNotice />}
       {!editable && (
-        <div className="notice">
-          This plan is {pv.plan.status.toLowerCase()} and kept unchanged as an audit record.{' '}
-          <button className="link" onClick={async () => { try { setPv(await api.newPlanVersion(treeId)); setSelected(null) } catch (e) { fail(e) } }}>
+        <Alert severity="info" sx={{ mb: 2 }} action={
+          <Button color="inherit" size="small" onClick={async () => { try { setPv(await api.newPlanVersion(treeId)); setSelected(null) } catch (e) { fail(e) } }}>
             Start a new plan version
-          </button> to make changes.
-        </div>
+          </Button>}>
+          This plan is {pv.plan.status.toLowerCase()} and kept unchanged as an audit record.
+        </Alert>
       )}
 
-      <div className="annotate">
-        <div className="canvas-col">
-          <div className="toolbar" role="toolbar" aria-label="Annotation tools">
-            <ToolButton current={tool} value="select" set={setTool} disabled={!editable} label="Select / move" hint="Click a mark to edit it; drag to move it." />
-            <ToolButton current={tool} value="branch" set={setTool} disabled={!editable} label="Draw branch" hint="Click along the branch, then press Enter or Finish." />
-            <ToolButton current={tool} value="cut" set={setTool} disabled={!editable} label="Mark cut point" hint="Click where the proposed cut is. If a branch is selected, the cut is linked to it." />
+      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', lg: 'minmax(0, 1fr) 400px' }, alignItems: 'start' }}>
+        <Box>
+          <Stack direction="row" gap={1} flexWrap="wrap" alignItems="center" sx={{ mb: 1 }}>
+            <ToggleButtonGroup size="small" exclusive color="primary" value={tool} onChange={(_, t: Tool | null) => t && setTool(t)} aria-label="Annotation tools" disabled={!editable}>
+              <ToggleButton value="select" title="Click a mark to edit it; drag to move it.">Select / move</ToggleButton>
+              <ToggleButton value="branch" title="Click along the branch, then press Enter or Finish.">Draw branch</ToggleButton>
+              <ToggleButton value="cut" title="Click where the proposed cut is. If a branch is selected, the cut is linked to it.">Mark cut point</ToggleButton>
+            </ToggleButtonGroup>
             {tool === 'branch' && draft.length > 0 && <>
-              <button className="primary" onClick={finishBranch} disabled={draft.length < 2}>Finish branch ({draft.length} pts)</button>
-              <button onClick={() => setDraft([])}>Cancel</button>
+              <Button variant="contained" onClick={finishBranch} disabled={draft.length < 2}>Finish branch ({draft.length} pts)</Button>
+              <Button onClick={() => setDraft([])}>Cancel</Button>
             </>}
-          </div>
-          <div className="legend" aria-label="New marks use this category">
-            <span className="small muted">New marks:</span>
+          </Stack>
+          <Stack direction="row" gap={0.75} flexWrap="wrap" alignItems="center" sx={{ mb: 1 }} aria-label="New marks use this category">
+            <Typography variant="body2" color="text.secondary">New marks:</Typography>
             {(Object.keys(CATEGORIES) as Category[]).map((k) => (
-              <button key={k} className={`legend-item ${category === k ? 'on' : ''}`} onClick={() => setCategory(k)} aria-pressed={category === k}>
-                <LegendSwatch shape={CATEGORIES[k].shape} color={CATEGORIES[k].color} glyph={CATEGORIES[k].short} /> {CATEGORIES[k].label}
-              </button>
+              <Chip key={k} component="button" clickable onClick={() => setCategory(k)} aria-pressed={category === k}
+                variant={category === k ? 'filled' : 'outlined'} sx={{ fontWeight: category === k ? 700 : 400 }}
+                icon={<LegendSwatch shape={CATEGORIES[k].shape} color={CATEGORIES[k].color} glyph={CATEGORIES[k].short} />}
+                label={CATEGORIES[k].label} />
             ))}
-            <span className="legend-item static"><LegendSwatch shape="circle" color={APPROVED_COLOR} glyph="✓" /> Approved</span>
-            <span className="legend-item static"><LegendSwatch shape="circle" color={REJECTED_COLOR} glyph="✕" /> Rejected</span>
-          </div>
-          {info && <p className="info small">{info}</p>}
-          {error && <p className="error small">{error}</p>}
+            <Chip variant="outlined" sx={{ borderStyle: 'dashed' }} icon={<LegendSwatch shape="circle" color={APPROVED_COLOR} glyph="✓" />} label="Approved" />
+            <Chip variant="outlined" sx={{ borderStyle: 'dashed' }} icon={<LegendSwatch shape="circle" color={REJECTED_COLOR} glyph="✕" />} label="Rejected" />
+          </Stack>
+          {info && <Alert severity="info" sx={{ mb: 1 }} onClose={() => setInfo(null)}>{info}</Alert>}
+          {error && <Alert severity="error" sx={{ mb: 1 }} onClose={() => setError(null)}>{error}</Alert>}
           {image && (
             <PhotoCanvas
               key={image.id}
@@ -176,20 +185,22 @@ export default function Annotate() {
               onVertexMoved={onVertexMoved}
             />
           )}
-          <div className="strip" aria-label="Photos">
+          <Stack direction="row" gap={1} sx={{ overflowX: 'auto', py: 1 }} aria-label="Photos">
             {images.map((img) => {
               const n = pv.cuts.filter((c) => c.imageId === img.id).length
               return (
-                <button key={img.id} className={`strip-item ${img.id === imageId ? 'on' : ''}`} onClick={() => { setImageId(img.id); setDraft([]); setSelected(null) }}>
+                <Button key={img.id} variant={img.id === imageId ? 'contained' : 'outlined'} color="primary"
+                  onClick={() => { setImageId(img.id); setDraft([]); setSelected(null) }}
+                  sx={{ flexDirection: 'column', minWidth: 120, p: 0.5 }} className="strip-item">
                   <img src={img.contentUrl} alt="" />
-                  <span className="small">{VIEW_TYPES[img.viewType]}{n ? ` · ${n} cut${n > 1 ? 's' : ''}` : ''}</span>
-                </button>
+                  <Typography variant="caption">{VIEW_TYPES[img.viewType]}{n ? ` · ${n} cut${n > 1 ? 's' : ''}` : ''}</Typography>
+                </Button>
               )
             })}
-          </div>
-        </div>
+          </Stack>
+        </Box>
 
-        <aside className="side-col">
+        <Stack gap={1.5}>
           {selCut && (
             <CutEditor key={selCut.id + selCut.reviewStatus + selCut.x + selCut.y} cut={selCut} branches={branches} editable={editable}
               onSaved={async () => { await refreshPlan() }}
@@ -204,53 +215,57 @@ export default function Annotate() {
               onError={fail} />
           )}
           {!selCut && !selBranch && (
-            <div className="card">
-              <h2>How this works</h2>
-              <ol className="small">
+            <Card><CardContent>
+              <Typography variant="h2" gutterBottom>How this works</Typography>
+              <Typography variant="body2" component="ol" sx={{ pl: 2, m: 0 }}>
                 <li>Pick a category above (colour, shape and letter all show the category).</li>
                 <li>Optionally <b>Draw branch</b> to outline the branch of concern.</li>
                 <li><b>Mark cut point</b> and click where the cut would be.</li>
                 <li>Select a mark to add the reason, safety flags and notes.</li>
                 {mode === 'pro' ? <li>Approve or reject each cut, then approve the plan on the review page.</li>
                   : <li>Share the plan with an arborist. Only a professional approves cuts.</li>}
-              </ol>
-              <p className="small muted">Every mark starts as <b>Proposed</b>. Nothing is approved automatically, including future AI suggestions.</p>
-            </div>
+              </Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+                Every mark starts as <b>Proposed</b>. Nothing is approved automatically, including future AI suggestions.
+              </Typography>
+            </CardContent></Card>
           )}
 
-          <div className="card">
-            <h2>On this photo</h2>
-            {!imgCuts.length && !imgBranches.length && <p className="muted small">No marks yet.</p>}
-            <ul className="mark-list">
+          <Card><CardContent>
+            <Typography variant="h2" gutterBottom>On this photo</Typography>
+            {!imgCuts.length && !imgBranches.length && <Typography variant="body2" color="text.secondary">No marks yet.</Typography>}
+            <Stack component="ul" gap={0.5} sx={{ listStyle: 'none', p: 0, m: 0 }} className="mark-list">
               {imgCuts.map((c) => (
                 <li key={c.id}>
-                  <button className={`link ${selected?.id === c.id ? 'bold' : ''}`} onClick={() => setSelected({ kind: 'cut', id: c.id })}>
-                    <LegendSwatch shape={CATEGORIES[c.category].shape}
+                  <Button size="small" color="inherit" onClick={() => setSelected({ kind: 'cut', id: c.id })}
+                    sx={{ justifyContent: 'flex-start', textAlign: 'left', fontWeight: selected?.id === c.id ? 700 : 400 }}
+                    startIcon={<LegendSwatch shape={CATEGORIES[c.category].shape}
                       color={c.reviewStatus === 'APPROVED' ? APPROVED_COLOR : c.reviewStatus === 'REJECTED' ? REJECTED_COLOR : CATEGORIES[c.category].color}
-                      glyph={c.reviewStatus === 'APPROVED' ? '✓' : c.reviewStatus === 'REJECTED' ? '✕' : CATEGORIES[c.category].short} />
+                      glyph={c.reviewStatus === 'APPROVED' ? '✓' : c.reviewStatus === 'REJECTED' ? '✕' : CATEGORIES[c.category].short} />}>
                     {c.label} · {CATEGORIES[c.category].label} · {STATUS_LABEL[c.reviewStatus]}{c.requiresProfessional ? ' · ⚠ professional' : ''}
-                  </button>
+                  </Button>
                 </li>
               ))}
               {imgBranches.map((b) => (
                 <li key={b.id}>
-                  <button className={`link ${selected?.id === b.id ? 'bold' : ''}`} onClick={() => setSelected({ kind: 'branch', id: b.id })}>
-                    <span className="branch-chip" style={{ background: CATEGORIES[b.category].color }} /> {b.label} · branch · {CATEGORIES[b.category].label}
-                  </button>
+                  <Button size="small" color="inherit" onClick={() => setSelected({ kind: 'branch', id: b.id })}
+                    sx={{ justifyContent: 'flex-start', fontWeight: selected?.id === b.id ? 700 : 400 }}
+                    startIcon={<span className="branch-chip" style={{ background: CATEGORIES[b.category].color }} />}>
+                    {b.label} · branch · {CATEGORIES[b.category].label}
+                  </Button>
                 </li>
               ))}
-            </ul>
-          </div>
+            </Stack>
+          </CardContent></Card>
           <WarningList warnings={pv.warnings.filter((w) => w.severity !== 'INFO')} />
-        </aside>
-      </div>
-    </div>
+        </Stack>
+      </Box>
+    </Box>
   )
 }
 
-function ToolButton({ current, value, set, label, hint, disabled }: { current: Tool; value: Tool; set: (t: Tool) => void; label: string; hint: string; disabled?: boolean }) {
-  return <button className={current === value ? 'on' : ''} aria-pressed={current === value} title={hint} disabled={disabled} onClick={() => set(value)}>{label}</button>
-}
+const REVIEW_CHIP = { PROPOSED: 'warning', APPROVED: 'success', REJECTED: 'default' } as const
+const CATEGORY_OPTIONS = Object.fromEntries(Object.entries(CATEGORIES).map(([k, v]) => [k, v.label]))
 
 function CutEditor({ cut, branches, editable, onSaved, onDeleted, onError }: {
   cut: Cut; branches: Branch[]; editable: boolean; onSaved: () => Promise<void>; onDeleted: () => Promise<void>; onError: (e: unknown) => void
@@ -265,7 +280,10 @@ function CutEditor({ cut, branches, editable, onSaved, onDeleted, onError }: {
     set('safetyFlags', cur.includes(fl) ? cur.filter((x) => x !== fl) : [...cur, fl])
   }
   const info = CATEGORIES[f.category]
-  const treeBranches = branches.filter((b) => b.imageId === cut.imageId)
+  const branchOptions = {
+    '': '(not linked)',
+    ...Object.fromEntries(branches.filter((b) => b.imageId === cut.imageId).map((b) => [b.id, `${b.label} · ${CATEGORIES[b.category].label}`])),
+  }
 
   async function save() {
     try { await api.updateCut(cut.id, f); setDirty(false); await onSaved() } catch (e) { onError(e) }
@@ -278,80 +296,67 @@ function CutEditor({ cut, branches, editable, onSaved, onDeleted, onError }: {
   }
 
   return (
-    <div className="card">
-      <h2>Cut {cut.label} <span className={`pill review-${cut.reviewStatus.toLowerCase()}`}>{STATUS_LABEL[cut.reviewStatus]}</span></h2>
+    <Card><CardContent>
+      <Stack direction="row" alignItems="center" gap={1} sx={{ mb: 1.5 }}>
+        <Typography variant="h2" component="h2" sx={{ m: 0 }}>Cut {cut.label}</Typography>
+        <Chip size="small" color={REVIEW_CHIP[cut.reviewStatus]} label={STATUS_LABEL[cut.reviewStatus]} />
+      </Stack>
       {cut.source === 'AI' && (
-        <p className="small notice">AI suggestion{cut.aiConfidence != null ? ` (model confidence ${Math.round(cut.aiConfidence * 100)}%)` : ''}. A suggestion only, not an assessment.</p>
+        <Alert severity="info" sx={{ mb: 1.5 }}>AI suggestion{cut.aiConfidence != null ? ` (model confidence ${Math.round(cut.aiConfidence * 100)}%)` : ''}. A suggestion only, not an assessment.</Alert>
       )}
-      <fieldset disabled={!editable}>
-        <label>Category
-          <select value={f.category} onChange={(e) => set('category', e.target.value as Category)}>
-            {(Object.keys(CATEGORIES) as Category[]).map((k) => <option key={k} value={k}>{CATEGORIES[k].label}</option>)}
-          </select>
-        </label>
-        <p className="small muted">{mode === 'basic' ? info.basicHelp : info.proHelp}</p>
-        <label>Branch
-          <select value={f.branchId ?? ''} onChange={(e) => set('branchId', e.target.value || null)}>
-            <option value="">(not linked)</option>
-            {treeBranches.map((b) => <option key={b.id} value={b.id}>{b.label} · {CATEGORIES[b.category].label}</option>)}
-          </select>
-        </label>
-        <label>{mode === 'basic' ? 'Why are you concerned?' : 'Reason for pruning'}
-          <textarea rows={3} value={f.reason ?? ''} onChange={(e) => set('reason', e.target.value)}
-            placeholder={mode === 'basic' ? 'e.g. no leaves on this branch since spring' : 'Objective and observed condition'} />
-        </label>
+      <Stack gap={1.5} component="fieldset" disabled={!editable} sx={{ border: 0, p: 0, m: 0 }}>
+        <SelectField label="Category" value={f.category} onChange={(e) => set('category', e.target.value as Category)} options={CATEGORY_OPTIONS} disabled={!editable}
+          helperText={mode === 'basic' ? info.basicHelp : info.proHelp} />
+        <SelectField label="Branch" value={f.branchId ?? ''} onChange={(e) => set('branchId', e.target.value || null)} options={branchOptions} disabled={!editable} />
+        <TextField label={mode === 'basic' ? 'Why are you concerned?' : 'Reason for pruning'} multiline minRows={2} disabled={!editable}
+          value={f.reason ?? ''} onChange={(e) => set('reason', e.target.value)}
+          placeholder={mode === 'basic' ? 'e.g. no leaves on this branch since spring' : 'Objective and observed condition'} />
         {f.category === 'LOW_CLEARANCE' && (
-          <div className="grid2">
-            <label>Clearance needed for
-              <select value={f.clearanceReason ?? ''} onChange={(e) => set('clearanceReason', e.target.value || null)}>
-                <option value="">Choose…</option>
-                {Object.entries(CLEARANCE_REASONS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-              </select>
-            </label>
-            <label>Desired clearance (ft)
-              <input type="number" min={0} max={100} step={0.5} value={f.desiredClearanceFt ?? ''}
-                onChange={(e) => set('desiredClearanceFt', e.target.value === '' ? null : Number(e.target.value))} />
-            </label>
-          </div>
+          <Stack direction="row" gap={1}>
+            <SelectField label="Clearance needed for" value={f.clearanceReason ?? ''} disabled={!editable}
+              onChange={(e) => set('clearanceReason', e.target.value || null)} options={{ '': 'Choose…', ...CLEARANCE_REASONS }} />
+            <TextField label="Desired clearance (ft)" type="number" disabled={!editable} slotProps={{ htmlInput: { min: 0, max: 100, step: 0.5 } }}
+              value={f.desiredClearanceFt ?? ''} onChange={(e) => set('desiredClearanceFt', e.target.value === '' ? null : Number(e.target.value))} />
+          </Stack>
         )}
-        <div className="flags">
-          <div className="small"><b>Safety: does any of this apply?</b> Any tick means professional work only.</div>
-          {(Object.keys(SAFETY_FLAGS) as SafetyFlag[]).map((fl) => (
-            <label key={fl} className="check" title={SAFETY_FLAGS[fl].help}>
-              <input type="checkbox" checked={(f.safetyFlags ?? []).includes(fl)} onChange={() => toggleFlag(fl)} />
-              <span>{SAFETY_FLAGS[fl].label} <span className="muted small">— {SAFETY_FLAGS[fl].help}</span></span>
-            </label>
-          ))}
-        </div>
-        <label>Notes<textarea rows={2} value={f.notes ?? ''} onChange={(e) => set('notes', e.target.value)} /></label>
-        <div className="actions">
-          <button className="primary" onClick={save} disabled={!dirty}>Save</button>
-          {cut.reviewStatus === 'APPROVED' && dirty && <span className="small warn-text">Saving sends this cut back for review.</span>}
-          <div className="spacer" />
-          <button className="link danger" onClick={del}>Delete cut</button>
-        </div>
-      </fieldset>
-      {cut.requiresProfessional && <p className="small warn-text">⚠ Flagged for professional work. {mode === 'basic' && 'Do not attempt this cut yourself.'}</p>}
+        <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 1, p: 1.25, bgcolor: '#fbfbf8' }}>
+          <Typography variant="body2"><b>Safety: does any of this apply?</b> Any tick means professional work only.</Typography>
+          <FormGroup>
+            {(Object.keys(SAFETY_FLAGS) as SafetyFlag[]).map((fl) => (
+              <FormControlLabel key={fl} disabled={!editable} sx={{ alignItems: 'flex-start', mt: 0.5 }}
+                control={<Checkbox size="small" sx={{ pt: 0.25 }} checked={(f.safetyFlags ?? []).includes(fl)} onChange={() => toggleFlag(fl)} />}
+                label={<Typography variant="body2">{SAFETY_FLAGS[fl].label} <Typography component="span" variant="caption" color="text.secondary">— {SAFETY_FLAGS[fl].help}</Typography></Typography>} />
+            ))}
+          </FormGroup>
+        </Box>
+        <TextField label="Notes" multiline minRows={2} disabled={!editable} value={f.notes ?? ''} onChange={(e) => set('notes', e.target.value)} />
+        <Stack direction="row" alignItems="center" gap={1}>
+          <Button variant="contained" onClick={save} disabled={!dirty || !editable}>Save</Button>
+          {cut.reviewStatus === 'APPROVED' && dirty && <Typography variant="caption" color="warning.main">Saving sends this cut back for review.</Typography>}
+          <Box sx={{ flex: 1 }} />
+          <Button color="error" onClick={del} disabled={!editable}>Delete cut</Button>
+        </Stack>
+      </Stack>
+      {cut.requiresProfessional && <Alert severity="warning" sx={{ mt: 1.5 }}>⚠ Flagged for professional work. {mode === 'basic' && 'Do not attempt this cut yourself.'}</Alert>}
 
+      <Divider sx={{ my: 2 }} />
       {mode === 'pro' ? (
-        <div className="review-box">
-          <h3>Professional review</h3>
-          {cut.reviewedBy && <p className="small muted">{STATUS_LABEL[cut.reviewStatus]} by {cut.reviewedBy} on {new Date(cut.reviewedAt!).toLocaleString()}</p>}
-          <fieldset disabled={!editable}>
-            <label>Review note<input value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. confirmed dead on site" /></label>
-            {!userName && <p className="small warn-text">Enter your name at the top right to review cuts.</p>}
-            <div className="actions">
-              <button className="approve" onClick={() => review('APPROVED')} disabled={dirty || !userName}>✓ Approve cut</button>
-              <button onClick={() => review('REJECTED')} disabled={dirty || !userName}>✕ Reject</button>
-              {cut.reviewStatus !== 'PROPOSED' && <button className="link" onClick={() => review('PROPOSED')}>Reset to proposed</button>}
-            </div>
-            {dirty && <p className="small muted">Save your edits before reviewing.</p>}
-          </fieldset>
-        </div>
+        <Box>
+          <Typography variant="h3" gutterBottom>Professional review</Typography>
+          {cut.reviewedBy && <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>{STATUS_LABEL[cut.reviewStatus]} by {cut.reviewedBy} on {new Date(cut.reviewedAt!).toLocaleString()}</Typography>}
+          <TextField label="Review note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. confirmed dead on site" disabled={!editable} sx={{ mb: 1 }} />
+          {!userName && <Typography variant="caption" color="warning.main" display="block">Enter your name at the top right to review cuts.</Typography>}
+          <Stack direction="row" gap={1} flexWrap="wrap">
+            <Button variant="contained" color="success" onClick={() => review('APPROVED')} disabled={dirty || !userName || !editable}>✓ Approve cut</Button>
+            <Button variant="outlined" onClick={() => review('REJECTED')} disabled={dirty || !userName || !editable}>✕ Reject</Button>
+            {cut.reviewStatus !== 'PROPOSED' && <Button onClick={() => review('PROPOSED')} disabled={!editable}>Reset to proposed</Button>}
+          </Stack>
+          {dirty && <Typography variant="caption" color="text.secondary">Save your edits before reviewing.</Typography>}
+        </Box>
       ) : (
-        <p className="small muted">Status: {STATUS_LABEL[cut.reviewStatus]}. Cuts are approved by a professional in Professional mode.</p>
+        <Typography variant="body2" color="text.secondary">Status: {STATUS_LABEL[cut.reviewStatus]}. Cuts are approved by a professional in Professional mode.</Typography>
       )}
-    </div>
+    </CardContent></Card>
   )
 }
 
@@ -367,23 +372,22 @@ function BranchEditor({ branch, cuts, editable, onSaved, onDeleted, onError }: {
     try { await api.deleteBranch(branch.id); await onDeleted() } catch (e) { onError(e) }
   }
   return (
-    <div className="card">
-      <h2>Branch {branch.label}</h2>
-      <p className="small muted">Drag the white handles on the photo to adjust the path. With this branch selected, “Mark cut point” links new cuts to it.</p>
-      <fieldset disabled={!editable}>
-        <label>Category
-          <select value={category} onChange={(e) => setCategory(e.target.value as Category)}>
-            {(Object.keys(CATEGORIES) as Category[]).map((k) => <option key={k} value={k}>{CATEGORIES[k].label}</option>)}
-          </select>
-        </label>
-        <label>Notes<textarea rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Condition, approximate diameter, what it crosses…" /></label>
-        <p className="small">Linked cuts: {cuts.length ? cuts.map((c) => c.label).join(', ') : 'none'}</p>
-        <div className="actions">
-          <button className="primary" onClick={save}>Save</button>
-          <div className="spacer" />
-          <button className="link danger" onClick={del}>Delete branch</button>
-        </div>
-      </fieldset>
-    </div>
+    <Card><CardContent>
+      <Typography variant="h2" gutterBottom>Branch {branch.label}</Typography>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+        Drag the white handles on the photo to adjust the path. With this branch selected, “Mark cut point” links new cuts to it.
+      </Typography>
+      <Stack gap={1.5}>
+        <SelectField label="Category" value={category} onChange={(e) => setCategory(e.target.value as Category)} options={CATEGORY_OPTIONS} disabled={!editable} />
+        <TextField label="Notes" multiline minRows={2} value={notes} onChange={(e) => setNotes(e.target.value)} disabled={!editable}
+          placeholder="Condition, approximate diameter, what it crosses…" />
+        <Typography variant="body2">Linked cuts: {cuts.length ? cuts.map((c) => c.label).join(', ') : 'none'}</Typography>
+        <Stack direction="row">
+          <Button variant="contained" onClick={save} disabled={!editable}>Save</Button>
+          <Box sx={{ flex: 1 }} />
+          <Button color="error" onClick={del} disabled={!editable}>Delete branch</Button>
+        </Stack>
+      </Stack>
+    </CardContent></Card>
   )
 }

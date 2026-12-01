@@ -18,7 +18,7 @@ in every API response; only arborist-validated metrics can move a capability to 
 | 6 | Model registry (`model_version` table: name, weights hash, dataset version, metrics) and later quantization (ONNX/INT8) for on-device | Edge only after a model is worth shipping |
 
 ## Dataset
-- Classes (draft): [`cv-service/training/classes.yaml`](../cv-service/training/classes.yaml).
+- Classes (draft): [`ai-services/computer-vision/training/classes.yaml`](../ai-services/computer-vision/training/classes.yaml).
 - Target first set: 300–500 Live Oak photos across 30+ trees, multiple angles, seasons and lighting, labelled in the app; split **by tree** (train 70 / val 15 / test 15) so the same tree never appears in two splits.
 - Augmentation: flips, scale, colour jitter, blur; *no* vertical flips (gravity matters for low-limb).
 - Record provenance per label: annotator, role, manual vs AI-corrected, app version.

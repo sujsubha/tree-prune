@@ -1,34 +1,30 @@
-# 8. Phased implementation backlog
+# 8. Backlog (priority order)
 
-Sized for one developer. ✅ done in this repo.
+Sized for one developer. Milestones follow the master spec. ✅ = done and tested.
 
-## Milestone 1 — Product & architecture ✅
-Docs 01–07 in this folder.
+## Milestone 1: architecture and planning ✅
+Docs 01–09, development environment (Docker Compose, CI workflow).
 
-## Milestone 2 — Functional app without AI
-| ID | Item | Status |
+## Milestone 2: functional MVP without AI
+| # | Item | Status |
 |---|---|---|
-| M2-1 | Tree record CRUD | ✅ |
-| M2-2 | Multi-photo upload, view types, phases, gallery | ✅ |
-| M2-3 | Branch path drawing + vertex editing | ✅ |
-| M2-4 | Cut points: create, drag, edit, categories, safety flags, clearance fields | ✅ |
-| M2-5 | Per-cut review, plan approval, versioning, freeze, audit trail | ✅ |
-| M2-6 | Plan review page + print to PDF | ✅ |
-| M2-7 | Basic/Professional modes (UI) | ✅ |
-| M2-8 | **Stage 3**: execution checklist: completed/skipped/modified per approved cut, actual location, during/after photos, deviations (`executed_cut` table) | next |
-| M2-9 | **Stage 4**: before/after side-by-side with planned cuts overlaid, inspector checklist, overall result | next |
-| M2-10 | Inspection report (HTML → PDF) | next |
-| M2-11 | Integration tests with Testcontainers in CI (GitHub Actions) | next |
-| AUTH-1 | OIDC login, roles, organisations, data separation | after M2 |
-| UX-1 | Zoom/pan on large photos; touch tuning for tablets | after M2 |
-| UX-2 | Sites UI (API exists) | after M2 |
-| UX-3 | Keyboard alternative for placing/moving marks | after M2 |
+| 1 | Tree records, multi-photo upload, image display | ✅ |
+| 2 | Manual branch annotation, cut-point marking, pruning plan, per-cut review, plan approval, audit | ✅ |
+| 3 | First demo: create tree → photos → mark branch issue + cut → save → view later | ✅ |
+| 4 | Material UI, OpenAPI, Mockito tests, CI | ✅ (CI not yet run on GitHub) |
+| 5 | **AUTH-1** Spring Security + OAuth2/JWT, roles (homeowner, arborist, inspector, org admin), organisations | next |
+| 6 | Stage 3 execution documentation (`executed_cut`) | next |
+| 7 | Post-pruning photo upload flow + basic before/after report (HTML → PDF) | next |
+| 8 | Sites UI (API exists); zoom/pan; keyboard placement of marks | later |
 
-## Milestone 3 — CV prototype
-CV-1 export labels from app (YOLO/COCO) · CV-2 label 300–500 photos · CV-3 YOLOv8-seg branch baseline · CV-4 deadwood candidate model · CV-5 crossing geometry · CV-6 calibration + `model_version` · CV-7 async detect job + findings UI (dashed suggestions, accept/edit/reject) · CV-8 corrected-label capture.
+## Milestone 3: computer vision
+CV-0 sharp-frame extraction from video · CV-1 export labels from the app (YOLO/COCO) · CV-2 label 300–500 Live Oak photos · CV-3 YOLOv8-seg branch baseline · CV-4 deadwood candidates · CV-5 crossing geometry · CV-6 calibration + `model_version` · CV-7 findings UI with accept/edit/reject · CV-8 corrected-label capture. Document accuracy and false-positive rates.
 
-## Milestone 4 — Post-pruning quality
-Q-1 before/after registration · Q-2 planned-vs-observed per cut · Q-3 stub/fresh-cut detection · Q-4 structured quality report · Q-5 professional review workflow.
+## Milestone 4: AI orchestration
+LangGraph assessment workflow · structured LLM explanations with schema validation · species rule checks · human-in-the-loop approval · Spring AI where a single Java-side call is enough · inspection workflow. See [09-ai-integration.md](09-ai-integration.md).
 
-## Milestone 5 — Pilot
-P-1 pilot with arborist(s) on real trees · P-2 accuracy/false-positive study · P-3 safety-warning validation · P-4 usability sessions (Basic and Pro) · P-5 AWS deployment.
+## Milestone 5: post-pruning quality assessment
+Before/after registration · planned vs actual per cut · stub / unexpected-removal detection · structured inspection report · professional sign-off.
+
+## Milestone 6: cloud and pilot
+AWS (ECS, RDS, S3) · logging/monitoring · real-tree pilot with arborists · accuracy and usability evaluation.

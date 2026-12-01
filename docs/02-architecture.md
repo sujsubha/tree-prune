@@ -3,15 +3,16 @@
 ## Shape: a modular monolith + one CV service
 
 ```
- Browser (React + TS, SVG annotation)
+ Browser (React + TS + Material UI, SVG annotation)
         │  /api (JSON, multipart)
         ▼
  Spring Boot backend  ── modules (Java packages) ───────────────────────────
    tree · site · image · plan (branches, cuts, plans) · guidance · audit · system
         │ JPA/Flyway            │ StorageService             │ REST (later: async jobs)
         ▼                       ▼                            ▼
-   PostgreSQL              Local volume  →  S3          Python CV service (FastAPI)
-                                                       YOLOv8/PyTorch models (Milestone 3)
+   PostgreSQL              Local volume  →  S3          ai-services/computer-vision (FastAPI)
+                                                       YOLOv8/PyTorch/OpenCV models (Milestone 3)
+                                                       ai-services/orchestration: LangGraph (Milestone 4)
 ```
 
 **Why this shape**
@@ -19,6 +20,9 @@
 - *CV is separate* because it has a different language, release cadence and hardware profile (GPU). The backend talks to it only through a small versioned REST contract (`/health`, `/v1/detect`), so models can change without touching the app.
 - *Storage behind an interface* (`StorageService`): local disk/Docker volume today, S3 on AWS later.
 - *Species rules are plug-ins* (`guidance.SpeciesGuidance`). The core knows nothing about oaks; `LiveOakGuidance` supplies oak-wilt warnings. A new species = a `species` row + one guidance class (+ CV classes).
+
+AI orchestration (LangGraph, Spring AI) and storage choices (S3, pgvector, Redis) are in
+[09-ai-integration.md](09-ai-integration.md).
 
 ## Key design decisions
 1. **Normalised coordinates (0..1)** for every point/path/box, relative to the photo as displayed (EXIF orientation applied by the browser). Resolution-independent and ready for CV output. *The CV pipeline must apply EXIF orientation before inference* to match.

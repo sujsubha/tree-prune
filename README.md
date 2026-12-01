@@ -2,6 +2,9 @@
 
 AI-assisted tree pruning assessment, planning and quality inspection, starting with **Live Oak**.
 
+**Stack:** React + TypeScript + Material UI · Java 21 / Spring Boot 3.5 (JPA, Flyway, OpenAPI) · PostgreSQL ·
+Python FastAPI computer-vision service · Docker Compose · GitHub Actions.
+
 This is the **first working version**: tree records, multi-photo upload, interactive branch
 and cut-point annotation, per-cut professional review, plan approval with versioning and an
 audit trail. **There is no trained AI model yet.** The CV service is a contract stub that
@@ -20,6 +23,8 @@ reports `NO_MODEL`, and the app says so in its header.
 | Basic vs Professional mode (wording, safety notice, approval controls) | ✅ Working (UI only, no accounts) |
 | Live Oak oak-wilt season / wound-paint warnings | ✅ Working, content **pending arborist review** |
 | Print / save plan as PDF | ✅ Browser print |
+| Annotated photos saved and shown again later | ✅ Working |
+| OpenAPI / Swagger UI | ✅ `http://localhost:8080/swagger-ui.html` |
 | Stage 3 execution records, Stage 4 before/after inspection report | ❌ Not built (next) |
 | AI detection | ❌ No model (Milestone 3). Stub service only |
 | Login, roles, organisations | ❌ Not built. "Your name" is for audit fields only, not security |
@@ -38,7 +43,7 @@ Needs Java 21, Maven, Node 20+, Docker (for Postgres), Python 3.11+ (optional, C
 docker compose up -d db                      # Postgres only
 cd backend && mvn spring-boot:run            # http://localhost:8080
 cd frontend && npm install && npm run dev    # http://localhost:5173 (proxies /api)
-cd cv-service && pip install -r requirements.txt && uvicorn app.main:app --port 8000   # optional
+cd ai-services/computer-vision && pip install -r requirements.txt && uvicorn app.main:app --port 8000   # optional
 ```
 
 ### Try the workflow
@@ -49,7 +54,8 @@ cd cv-service && pip install -r requirements.txt && uvicorn app.main:app --port 
 
 ## Tests
 ```bash
-cd backend && mvn test                         # unit tests (guidance rules, labels)
+cd backend && mvn test                         # JUnit 5 + Mockito: plan rules, guidance, labels (13 tests)
+cd ai-services/computer-vision && pip install -r requirements-dev.txt && pytest   # CV contract (3 tests)
 scripts/smoke-test.sh http://localhost:8080    # 19 API checks incl. safety rules (needs curl, jq, python3)
 NODE_PATH=$(npm root -g) node scripts/ui-check.mjs http://localhost:3000   # browser walk-through (needs Playwright)
 ```
@@ -58,8 +64,9 @@ NODE_PATH=$(npm root -g) node scripts/ui-check.mjs http://localhost:3000   # bro
 ## Repository layout
 ```
 backend/      Spring Boot 3.5 / Java 21, Flyway migrations, modules: tree, site, image, plan, guidance, audit, system
-frontend/     React 18 + TypeScript + Vite; SVG annotation canvas (components/PhotoCanvas.tsx)
-cv-service/   FastAPI stub with the detection contract; training/classes.yaml draft
+frontend/     React 18 + TypeScript + Vite + Material UI; SVG annotation canvas (components/PhotoCanvas.tsx)
+ai-services/computer-vision/   FastAPI stub with the detection contract; training/classes.yaml draft
+.github/workflows/ci.yml       backend tests, frontend build, pytest, API smoke test against Postgres
 docs/         Milestone 1: MVP, architecture + ERD, screens, API, CV plan, assumptions, safety, backlog
 scripts/      smoke-test.sh, ui-check.mjs, fixtures
 ```
@@ -73,6 +80,14 @@ scripts/      smoke-test.sh, ui-check.mjs, fixtures
 6. [Assumptions and questions](docs/06-assumptions-and-questions.md)
 7. [Safety and standards](docs/07-safety-and-standards.md)
 8. [Backlog](docs/08-backlog.md)
+9. [AI service integration](docs/09-ai-integration.md)
+
+Progress, completed features and known limitations: [docs/PROGRESS.md](docs/PROGRESS.md).
+
+## Docker note
+`docker compose up --build` builds every service from source. In the cloud sandbox used to develop this,
+the build could not download Maven/pip packages through its proxy, so the stack was verified with
+prebuilt artifacts. On a normal machine it should build as-is; please report if it doesn't.
 
 ## Known limitations
 - No authentication; anyone with access to the app can approve. Do not expose it publicly.

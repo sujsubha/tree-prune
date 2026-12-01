@@ -56,6 +56,6 @@ Warning codes: `OAK_WILT_SEASON, OAK_WILT_PAINT_WOUNDS, PHOTO_BASED_ONLY, PROFES
 | 3 CV | `POST /images/{id}/detect` (async job) → `GET /assessments/{id}` findings; `POST /findings/{id}/verify` `{verdict, correctedRegion}`; `POST /findings/{id}/to-cut` |
 | Auth | `/auth/*` via OIDC, `/organizations/{id}/members` |
 
-## CV service contract (`cv-service`, port 8000)
+## CV service contract (`ai-services/computer-vision`, port 8000)
 `GET /health` → `{service, version, status: OK|NO_MODEL, model}`
 `POST /v1/detect` multipart `image`, `species` → `{status, model, capability: NONE|PROTOTYPE|VALIDATED, findings:[{category, box{x,y,w,h}, polygon?, confidence, explanation, recommended_next_action}], message}`
