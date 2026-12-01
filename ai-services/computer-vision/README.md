@@ -15,4 +15,4 @@ curl localhost:8000/health
 ```
 
 Plan for Milestone 3 (dataset, classes, YOLOv8 baseline, evaluation): see
-[`../docs/05-cv-plan.md`](../docs/05-cv-plan.md) and [`training/classes.yaml`](training/classes.yaml).
+[`../../docs/05-cv-plan.md`](../docs/05-cv-plan.md) and [`training/classes.yaml`](training/classes.yaml).

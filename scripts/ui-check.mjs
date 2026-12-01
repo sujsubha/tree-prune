@@ -90,9 +90,18 @@ await shot('3-annotate-pro.png')
 
 await page.getByRole('link', { name: /Review whole plan/ }).click()
 await page.getByRole('button', { name: /Approve plan v1/ }).click()
-await page.locator('.pill', { hasText: 'APPROVED' }).first().waitFor()
+await page.getByText('Plan v1 · APPROVED').first().waitFor()
 step('plan v1 approved')
 await shot('4-plan-review.png')
+
+// "View the annotated image later": a fresh page load must show the saved marks.
+await page.reload()
+await page.locator('.photo-canvas svg g text', { hasText: 'C-1' }).first().waitFor()
+await page.goto(page.url().replace(/\/plan$/, ''))
+await page.getByText('3 cuts marked').waitFor()
+await page.getByRole('link', { name: 'Mark branches of concern' }).or(page.getByRole('link', { name: 'Annotate & plan cuts' })).click()
+await page.locator('.photo-canvas svg g text', { hasText: 'B-1' }).first().waitFor()
+step('annotations persist after reload')
 
 if (errors.length) { console.error('Page errors:', errors); process.exit(1) }
 await browser.close()

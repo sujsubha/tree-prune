@@ -1,1 +1,0 @@
-{"root":["./src/App.tsx","./src/api.ts","./src/categories.ts","./src/main.tsx","./src/settings.tsx","./src/components/Marker.tsx","./src/components/PhotoCanvas.tsx","./src/components/Warnings.tsx","./src/pages/Annotate.tsx","./src/pages/PlanReview.tsx","./src/pages/TreeDetail.tsx","./src/pages/TreeList.tsx"],"version":"5.6.3"}

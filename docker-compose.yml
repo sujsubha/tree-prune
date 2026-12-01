@@ -16,7 +16,7 @@ services:
       retries: 20
 
   cv:
-    build: ./cv-service
+    build: ./ai-services/computer-vision
     ports: ["8000:8000"]
 
   backend:
